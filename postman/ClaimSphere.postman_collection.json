@@ -1,0 +1,121 @@
+{
+  "info": {
+    "name": "ClaimSphere End-to-End API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "aiUrl", "value": "http://localhost:8000" },
+    { "key": "patientToken", "value": "" },
+    { "key": "reviewerToken", "value": "" },
+    { "key": "claimId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Patient Login",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.collectionVariables.set('patientToken', body.data.token);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"patient@claimsphere.io\",\"password\":\"ClaimSphere@2026\"}"
+        }
+      }
+    },
+    {
+      "name": "2. Get Patient Policies",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+        "url": "{{baseUrl}}/policies/my"
+      }
+    },
+    {
+      "name": "3. Submit Claim",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Created 201', () => pm.response.to.have.status(201));",
+            "const body = pm.response.json();",
+            "pm.collectionVariables.set('claimId', body.data.id);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{patientToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/claims",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"patientPolicyId\":\"55555555-5555-5555-5555-555555555501\",\"categoryId\":1,\"hospitalId\":\"33333333-3333-3333-3333-333333333301\",\"invoiceNumber\":\"INV-PM-2026-01\",\"serviceDate\":\"2026-11-20\",\"diagnosisDescription\":\"Orthopedic knee arthroscopy\",\"claimedAmount\":5200.00,\"priority\":\"NORMAL\"}"
+        }
+      }
+    },
+    {
+      "name": "4. Trigger AI Pipeline",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+        "url": "{{baseUrl}}/claims/{{claimId}}/trigger-ai"
+      }
+    },
+    {
+      "name": "5. Reviewer Login",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('reviewerToken', pm.response.json().data.token);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"reviewer@claimsphere.io\",\"password\":\"ClaimSphere@2026\"}"
+        }
+      }
+    },
+    {
+      "name": "6. Reviewer Approve Claim",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{reviewerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/claims/{{claimId}}/review",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"APPROVE\",\"approvedAmount\":5000.00,\"remarks\":\"Verified invoice and policy coverage.\"}"
+        }
+      }
+    },
+    {
+      "name": "7. Python AI Service Health",
+      "request": {
+        "method": "GET",
+        "url": "{{aiUrl}}/health"
+      }
+    }
+  ]
+}

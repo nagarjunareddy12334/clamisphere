@@ -1,0 +1,27 @@
+server:
+  port: 8089
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:claimsphere}
+    username: ${POSTGRES_USER:claimsphere_app}
+    password: ${POSTGRES_PASSWORD:change_me_postgres_password}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notification-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.claimsphere.common.event"
+claimsphere:
+  jwt:
+    secret: ${JWT_SECRET:Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics

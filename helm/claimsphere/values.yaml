@@ -1,0 +1,162 @@
+global:
+  imageRegistry: ghcr.io/claimsphere
+  imageTag: "latest"
+  imagePullPolicy: IfNotPresent
+  namespace: claimsphere
+
+ingress:
+  enabled: true
+  host: claimsphere.example.com
+  tlsSecret: claimsphere-tls
+
+secrets:
+  postgresUser: claimsphere_app
+  postgresPassword: change_me_in_ci
+  jwtSecret: Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==
+  aiApiKey: change_me_ai_key
+
+config:
+  appEnv: production
+  postgresHost: claimsphere-postgres
+  postgresPort: "5432"
+  postgresDb: claimsphere
+  kafkaBootstrapServers: claimsphere-kafka:9092
+  storageProvider: s3
+
+services:
+  frontend:
+    image: claimsphere-frontend
+    port: 80
+    replicas: 2
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+    resources:
+      requests: { cpu: "100m", memory: "128Mi" }
+      limits: { cpu: "300m", memory: "256Mi" }
+    healthPath: /healthz
+
+  api-gateway:
+    image: claimsphere-api-gateway
+    port: 8080
+    replicas: 2
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+    resources:
+      requests: { cpu: "250m", memory: "512Mi" }
+      limits: { cpu: "750m", memory: "1Gi" }
+    healthPath: /actuator/health
+
+  auth-service:
+    image: claimsphere-auth-service
+    port: 8081
+    replicas: 2
+    resources:
+      requests: { cpu: "200m", memory: "512Mi" }
+      limits: { cpu: "600m", memory: "1Gi" }
+    healthPath: /actuator/health
+
+  user-service:
+    image: claimsphere-user-service
+    port: 8082
+    replicas: 1
+    resources:
+      requests: { cpu: "150m", memory: "384Mi" }
+      limits: { cpu: "500m", memory: "768Mi" }
+    healthPath: /actuator/health
+
+  patient-service:
+    image: claimsphere-patient-service
+    port: 8083
+    replicas: 1
+    resources:
+      requests: { cpu: "150m", memory: "384Mi" }
+      limits: { cpu: "500m", memory: "768Mi" }
+    healthPath: /actuator/health
+
+  hospital-service:
+    image: claimsphere-hospital-service
+    port: 8084
+    replicas: 1
+    resources:
+      requests: { cpu: "150m", memory: "384Mi" }
+      limits: { cpu: "500m", memory: "768Mi" }
+    healthPath: /actuator/health
+
+  policy-service:
+    image: claimsphere-policy-service
+    port: 8085
+    replicas: 1
+    resources:
+      requests: { cpu: "150m", memory: "384Mi" }
+      limits: { cpu: "500m", memory: "768Mi" }
+    healthPath: /actuator/health
+
+  claims-service:
+    image: claimsphere-claims-service
+    port: 8086
+    replicas: 2
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 70
+    resources:
+      requests: { cpu: "250m", memory: "512Mi" }
+      limits: { cpu: "1000m", memory: "1Gi" }
+    healthPath: /actuator/health
+
+  document-service:
+    image: claimsphere-document-service
+    port: 8087
+    replicas: 2
+    resources:
+      requests: { cpu: "200m", memory: "512Mi" }
+      limits: { cpu: "750m", memory: "1Gi" }
+    healthPath: /actuator/health
+
+  payment-service:
+    image: claimsphere-payment-service
+    port: 8088
+    replicas: 1
+    resources:
+      requests: { cpu: "150m", memory: "384Mi" }
+      limits: { cpu: "500m", memory: "768Mi" }
+    healthPath: /actuator/health
+
+  notification-service:
+    image: claimsphere-notification-service
+    port: 8089
+    replicas: 1
+    resources:
+      requests: { cpu: "150m", memory: "384Mi" }
+      limits: { cpu: "500m", memory: "768Mi" }
+    healthPath: /actuator/health
+
+  ai-integration-service:
+    image: claimsphere-ai-integration-service
+    port: 8090
+    replicas: 2
+    resources:
+      requests: { cpu: "200m", memory: "512Mi" }
+      limits: { cpu: "750m", memory: "1Gi" }
+    healthPath: /actuator/health
+
+  ai-service:
+    image: claimsphere-ai-service
+    port: 8000
+    replicas: 2
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 65
+    resources:
+      requests: { cpu: "500m", memory: "1Gi" }
+      limits: { cpu: "2000m", memory: "3Gi" }
+    healthPath: /health

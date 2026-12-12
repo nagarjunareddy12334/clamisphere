@@ -1,0 +1,305 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: claimsphere-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-claimsphere_app} -d ${POSTGRES_DB:-claimsphere}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: claimsphere-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+
+  minio:
+    image: minio/minio:latest
+    container_name: claimsphere-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-minioadmin_change_me}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  ai-service:
+    build:
+      context: ./ai-service
+    container_name: claimsphere-ai-service
+    environment:
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-dev-internal-ai-key-change-me}
+      AI_ENABLE_PADDLEOCR: ${AI_ENABLE_PADDLEOCR:-true}
+      AI_ENABLE_HF_TRANSFORMERS: ${AI_ENABLE_HF_TRANSFORMERS:-false}
+    ports:
+      - "8000:8000"
+
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: auth-service/Dockerfile
+    container_name: claimsphere-auth-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8081:8081"
+
+  user-service:
+    build:
+      context: ./backend
+      dockerfile: user-service/Dockerfile
+    container_name: claimsphere-user-service
+    depends_on:
+      - auth-service
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8082:8082"
+
+  patient-service:
+    build:
+      context: ./backend
+      dockerfile: patient-service/Dockerfile
+    container_name: claimsphere-patient-service
+    depends_on:
+      - auth-service
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8083:8083"
+
+  hospital-service:
+    build:
+      context: ./backend
+      dockerfile: hospital-service/Dockerfile
+    container_name: claimsphere-hospital-service
+    depends_on:
+      - auth-service
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8084:8084"
+
+  policy-service:
+    build:
+      context: ./backend
+      dockerfile: policy-service/Dockerfile
+    container_name: claimsphere-policy-service
+    depends_on:
+      - auth-service
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8085:8085"
+
+  claims-service:
+    build:
+      context: ./backend
+      dockerfile: claims-service/Dockerfile
+    container_name: claimsphere-claims-service
+    depends_on:
+      - auth-service
+      - kafka
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POLICY_SERVICE_URL: http://policy-service:8085
+      AI_INTEGRATION_SERVICE_URL: http://ai-integration-service:8090
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8086:8086"
+
+  document-service:
+    build:
+      context: ./backend
+      dockerfile: document-service/Dockerfile
+    container_name: claimsphere-document-service
+    depends_on:
+      - auth-service
+      - minio
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-s3}
+      AWS_S3_ENDPOINT: http://minio:9000
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-claimsphere-documents}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-minioadmin_change_me}
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    volumes:
+      - docdata:/var/claimsphere/documents
+    ports:
+      - "8087:8087"
+
+  payment-service:
+    build:
+      context: ./backend
+      dockerfile: payment-service/Dockerfile
+    container_name: claimsphere-payment-service
+    depends_on:
+      - auth-service
+      - kafka
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8088:8088"
+
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: notification-service/Dockerfile
+    container_name: claimsphere-notification-service
+    depends_on:
+      - auth-service
+      - kafka
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8089:8089"
+
+  ai-integration-service:
+    build:
+      context: ./backend
+      dockerfile: ai-integration-service/Dockerfile
+    container_name: claimsphere-ai-integration-service
+    depends_on:
+      - auth-service
+      - kafka
+      - ai-service
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-dev-internal-ai-key-change-me}
+      DOCUMENT_SERVICE_URL: http://document-service:8087
+      JWT_SECRET: ${JWT_SECRET:-Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    ports:
+      - "8090:8090"
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: api-gateway/Dockerfile
+    container_name: claimsphere-api-gateway
+    depends_on:
+      - auth-service
+      - claims-service
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8081
+      USER_SERVICE_URL: http://user-service:8082
+      PATIENT_SERVICE_URL: http://patient-service:8083
+      HOSPITAL_SERVICE_URL: http://hospital-service:8084
+      POLICY_SERVICE_URL: http://policy-service:8085
+      CLAIMS_SERVICE_URL: http://claims-service:8086
+      DOCUMENT_SERVICE_URL: http://document-service:8087
+      PAYMENT_SERVICE_URL: http://payment-service:8088
+      NOTIFICATION_SERVICE_URL: http://notification-service:8089
+      AI_INTEGRATION_SERVICE_URL: http://ai-integration-service:8090
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: claimsphere-frontend
+    depends_on:
+      - api-gateway
+    ports:
+      - "3000:80"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: claimsphere-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: claimsphere-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin_change_me}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  miniodata:
+  docdata:

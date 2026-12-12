@@ -1,0 +1,6 @@
+global:
+  namespace: claimsphere-staging
+config:
+  appEnv: staging
+ingress:
+  host: staging.claimsphere.example.com

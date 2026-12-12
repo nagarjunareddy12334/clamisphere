@@ -1,0 +1,11 @@
+global:
+  namespace: claimsphere-dev
+config:
+  appEnv: development
+ingress:
+  host: dev.claimsphere.example.com
+services:
+  frontend: { replicas: 1 }
+  api-gateway: { replicas: 1 }
+  claims-service: { replicas: 1 }
+  ai-service: { replicas: 1 }

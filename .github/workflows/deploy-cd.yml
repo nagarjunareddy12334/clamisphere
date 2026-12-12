@@ -1,0 +1,53 @@
+name: Full Application Kubernetes CD
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target deployment environment'
+        required: true
+        default: 'development'
+        type: choice
+        options: [development, staging, production]
+      image_tag:
+        description: 'Git SHA image tag to deploy (defaults to current SHA)'
+        required: false
+        type: string
+  workflow_run:
+    workflows: ["Frontend CI/CD", "Java Backend CI/CD", "Python AI Service CI/CD"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-development:
+    if: github.event.inputs.environment == 'development' || github.event_name == 'workflow_run'
+    uses: ./.github/workflows/reusable-helm-deploy.yml
+    with:
+      target_env: development
+      values_file: helm/claimsphere/values-dev.yaml
+      namespace: claimsphere-dev
+      image_tag: ${{ github.event.inputs.image_tag || github.sha }}
+    secrets: inherit
+
+  deploy-staging:
+    if: github.event.inputs.environment == 'staging'
+    uses: ./.github/workflows/reusable-helm-deploy.yml
+    with:
+      target_env: staging
+      values_file: helm/claimsphere/values-staging.yaml
+      namespace: claimsphere-staging
+      image_tag: ${{ github.event.inputs.image_tag || github.sha }}
+    secrets: inherit
+
+  deploy-production:
+    if: github.event.inputs.environment == 'production'
+    uses: ./.github/workflows/reusable-helm-deploy.yml
+    with:
+      target_env: production
+      values_file: helm/claimsphere/values-prod.yaml
+      namespace: claimsphere-prod
+      image_tag: ${{ github.event.inputs.image_tag || github.sha }}
+    secrets: inherit

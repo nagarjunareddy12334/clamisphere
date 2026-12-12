@@ -1,0 +1,71 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/users/**,/api/v1/audit-logs/**,/api/v1/configs/**,/api/v1/admin/**
+        - id: patient-service
+          uri: ${PATIENT_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/patients/**
+        - id: hospital-service
+          uri: ${HOSPITAL_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/hospitals/**
+        - id: policy-service
+          uri: ${POLICY_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/v1/policies/**,/api/v1/categories/**
+        - id: claims-service
+          uri: ${CLAIMS_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/v1/claims/**
+        - id: document-service
+          uri: ${DOCUMENT_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/documents/**
+        - id: payment-service
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8088}
+          predicates:
+            - Path=/api/v1/payments/**
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8089}
+          predicates:
+            - Path=/api/v1/notifications/**
+        - id: ai-integration-service
+          uri: ${AI_INTEGRATION_SERVICE_URL:http://localhost:8090}
+          predicates:
+            - Path=/api/v1/ai-integration/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway
+  endpoint:
+    health:
+      show-details: always

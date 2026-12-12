@@ -1,0 +1,18 @@
+server:
+  port: 8084
+spring:
+  application:
+    name: hospital-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:claimsphere}
+    username: ${POSTGRES_USER:claimsphere_app}
+    password: ${POSTGRES_PASSWORD:change_me_postgres_password}
+claimsphere:
+  jwt:
+    secret: ${JWT_SECRET:Q2xhaW1TcGhlcmVEZXZlbG9wbWVudEpXVFNlY3JldEtleU11c3RCZUF0TGVhc3QyNTZCaXRzTG9uZw==}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
