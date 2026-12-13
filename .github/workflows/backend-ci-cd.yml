@@ -20,6 +20,19 @@ env:
 jobs:
   test-and-analyze:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: claimsphere_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d claimsphere_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
 
@@ -31,19 +44,6 @@ jobs:
           cache: 'maven'
 
       - name: Validate Flyway SQL migrations against ephemeral Postgres
-        services:
-          postgres:
-            image: postgres:16-alpine
-            env:
-              POSTGRES_DB: claimsphere_test
-              POSTGRES_USER: ci_user
-              POSTGRES_PASSWORD: ci_password
-            ports: ['5432:5432']
-            options: >-
-              --health-cmd pg_isready
-              --health-interval 10s
-              --health-timeout 5s
-              --health-retries 5
         run: |
           PGPASSWORD=ci_password psql -h localhost -U ci_user -d claimsphere_test -f database/migrations/V1__init_schema.sql
           PGPASSWORD=ci_password psql -h localhost -U ci_user -d claimsphere_test -f database/migrations/V2__seed_data.sql

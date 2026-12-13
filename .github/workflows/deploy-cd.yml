@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   deploy-development:
-    if: github.event.inputs.environment == 'development' || github.event_name == 'workflow_run'
+    if: github.event.inputs.environment == 'development' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     uses: ./.github/workflows/reusable-helm-deploy.yml
     with:
       target_env: development
